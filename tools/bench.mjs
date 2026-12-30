@@ -1,0 +1,9 @@
+import fs from 'fs';import {Worker,isMainThread,parentPort,workerData} from 'worker_threads';
+const curves=JSON.parse(fs.readFileSync(new URL('./curves.json',import.meta.url)));
+export const inv=(a,m)=>{let[r,s,x,y]=[((a%m)+m)%m,m,1n,0n];while(s){const q=r/s;[r,s]=[s,r-q*s];[x,y]=[y,x-q*y]}return((x%m)+m)%m};
+const add=(A,B,p)=>{if(!A)return B;if(!B)return A;let l;if(A[0]===B[0]){if((A[1]+B[1])%p===0n)return null;l=3n*A[0]*A[0]*inv(2n*A[1],p)%p}else l=(B[1]-A[1])*inv(B[0]-A[0],p)%p;let x=(l*l-A[0]-B[0])%p;if(x<0n)x+=p;let y=(l*(A[0]-x)-A[1])%p;if(y<0n)y+=p;return[x,y]};
+const mul=(k,P,p)=>{let R=null;while(k){if(k&1n)R=add(R,P,p);P=add(P,P,p);k>>=1n}return R};
+const {instance:{exports:w}}=await WebAssembly.instantiate(fs.readFileSync(new URL('../web/rho.wasm',import.meta.url)));
+function solve(c,Q,seed,dp){const p=BigInt(c.p),n=BigInt(c.n);w.init(p,n,BigInt(c.gx),BigInt(c.gy),Q[0],Q[1],12345n,seed,dp);const o=w.outp();const m=new Map();let steps=0;for(;;){const k=w.run(64);steps+=64*512;const v=new BigUint64Array(w.memory.buffer,o,3*4096);for(let i=0;i<k;i++){const x=v[3*i],a=v[3*i+1],b=v[3*i+2],e=m.get(x);if(e&&e[1]!==b)return{k:((e[0]-a)*inv(b-e[1],n)%n+n)%n,steps};m.set(x,[a,b])}}}
+let bad=0;for(const bits of [40,44,48,50]){const c=curves.find(c=>c.bits===bits),p=BigInt(c.p),G=[BigInt(c.gx),BigInt(c.gy)];let T=0,S=0;const N=bits>=50?6:bits>=48?10:30;for(let i=0;i<N;i++){const Q=mul(BigInt(Math.floor(Math.random()*2**39))+2n,G,p);const t=performance.now();const r=solve(c,Q,BigInt(i+1)*7919n,Math.max(4,bits/2-15));T+=performance.now()-t;S+=r.steps;const chk=mul(r.k,G,p);if(chk[0]!==Q[0]||chk[1]!==Q[1])bad++}
+console.log(bits,'bit: avg',(T/N/1000).toFixed(2),'s one thread |',(S/T/1000).toFixed(2),'M steps/s | steps/expected',(S/N/(1.2533*Math.sqrt(Number(c.n)))).toFixed(2))}console.log('wrong answers',bad);

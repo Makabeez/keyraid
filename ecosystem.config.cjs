@@ -1,0 +1,2 @@
+const path = require('path');
+module.exports = { apps: [{ name: 'keyraid', cwd: __dirname, script: path.join(__dirname, 'dist/server.mjs'), node_args: `--env-file=${process.env.HOME}/.config/keyraid/.env`, env: { PORT: 8110, HOST: '127.0.0.1', TRUST_CF: '1', TEAM_KEYS: '0x23f43cd964edcaffa21d720e411927a54c48a1ae6140ab7ffce71477bbe82cf5,0xe918386a4e7df1edc7072170844a982277ef5084b96e88a4f6974f59eb6b387a', DATA_DIR: `${process.env.HOME}/.local/share/keyraid` }, max_memory_restart: '400M' }] };
